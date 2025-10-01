@@ -1,0 +1,216 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(InvestmentTrackerApp());
+
+class InvestmentTrackerApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Investment Tracker',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: PortfolioScreen(),
+    );
+  }
+}
+
+class Investment {
+  final String name;
+  final int quantity;
+  final double price;
+
+  Investment({
+    required this.name,
+    required this.quantity,
+    required this.price,
+  });
+
+  double get totalValue => quantity * price;
+}
+
+class PortfolioScreen extends StatefulWidget {
+  @override
+  _PortfolioScreenState createState() => _PortfolioScreenState();
+}
+
+class _PortfolioScreenState extends State<PortfolioScreen> {
+  final List<Investment> investments = [];
+
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _quantityController = TextEditingController();
+  final _priceController = TextEditingController();
+
+  double get totalPortfolioValue {
+    return investments.fold(0, (sum, item) => sum + item.totalValue);
+  }
+
+  void _addInvestment() {
+    if (_formKey.currentState?.validate() ?? false) {
+      setState(() {
+        investments.add(Investment(
+          name: _nameController.text.trim(),
+          quantity: int.parse(_quantityController.text),
+          price: double.parse(_priceController.text),
+        ));
+        _nameController.clear();
+        _quantityController.clear();
+        _priceController.clear();
+      });
+      Navigator.of(context).pop();
+    }
+  }
+
+  void _showAddInvestmentDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Add Investment'),
+        content: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: _nameController,
+                  decoration: InputDecoration(labelText: 'Name'),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Please enter investment name';
+                    }
+                    return null;
+                  },
+                ),
+                TextFormField(
+                  controller: _quantityController,
+                  decoration: InputDecoration(labelText: 'Quantity'),
+                  keyboardType: TextInputType.number,
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter quantity';
+                    }
+                    if (int.tryParse(value) == null || int.parse(value) <= 0) {
+                      return 'Enter a valid quantity';
+                    }
+                    return null;
+                  },
+                ),
+                TextFormField(
+                  controller: _priceController,
+                  decoration: InputDecoration(labelText: 'Price per unit'),
+                  keyboardType:
+                      TextInputType.numberWithOptions(decimal: true),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter price';
+                    }
+                    if (double.tryParse(value) == null ||
+                        double.parse(value) < 0) {
+                      return 'Enter a valid price';
+                    }
+                    return null;
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              _nameController.clear();
+              _quantityController.clear();
+              _priceController.clear();
+            },
+            child: Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: _addInvestment,
+            child: Text('Add'),
+          )
+        ],
+      ),
+    );
+  }
+
+  void _removeInvestment(int index) {
+    setState(() {
+      investments.removeAt(index);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Portfolio Tracker'),
+      ),
+      body: Column(
+        children: [
+          Card(
+            margin: EdgeInsets.all(12),
+            child: ListTile(
+              title: Text(
+                'Total Portfolio Value',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              trailing: Text(
+                '\$${totalPortfolioValue.toStringAsFixed(2)}',
+                style: TextStyle(
+                    color: Colors.green, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
+          Expanded(
+            child: investments.isEmpty
+                ? Center(
+                    child: Text(
+                      'No investments added yet.',
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Colors.grey[600],
+                      ),
+                    ),
+                  )
+                : ListView.builder(
+                    itemCount: investments.length,
+                    itemBuilder: (context, index) {
+                      final inv = investments[index];
+                      return Card(
+                        margin:
+                            EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        child: ListTile(
+                          title: Text(inv.name),
+                          subtitle: Text(
+                              '${inv.quantity} units @ \$${inv.price.toStringAsFixed(2)} each'),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '\$${inv.totalValue.toStringAsFixed(2)}',
+                                style: TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                              IconButton(
+                                icon: Icon(Icons.delete, color: Colors.red),
+                                onPressed: () => _removeInvestment(index),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _showAddInvestmentDialog,
+        child: Icon(Icons.add),
+        tooltip: 'Add Investment',
+      ),
+    );
+  }
+}
